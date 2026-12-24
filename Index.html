@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root { color-scheme: light; --ink: #17233c; --muted: #64728a; --blue: #3156a6; --line: #e4e9f1; --paper: #fff; --bg: #f5f7fb; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Arial, sans-serif; }
+      button, input, textarea { font: inherit; }
+      .topbar { background: #17294b; color: white; padding: 18px max(24px, calc((100% - 1080px) / 2)); }
+      .brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; }
+      .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #ffffff1a; font-size: 22px; }
+      main { width: min(1080px, calc(100% - 40px)); margin: 36px auto 64px; }
+      .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 24px; }
+      h1 { margin: 0 0 5px; font-size: clamp(26px, 4vw, 34px); letter-spacing: -.7px; }
+      .subhead { margin: 0; color: var(--muted); }
+      .sheet-link { color: var(--blue); font-weight: 700; text-decoration: none; white-space: nowrap; }
+      .sheet-link:hover { text-decoration: underline; }
+      .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+      .stat, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 3px 12px #20345408; }
+      .stat { padding: 16px 19px; }
+      .stat strong { display: block; font-size: 24px; line-height: 1.2; }
+      .stat span { color: var(--muted); font-size: 13px; }
+      .layout { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+      .panel { padding: 22px; }
+      h2 { margin: 0 0 17px; font-size: 19px; }
+      label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+      .field { margin-bottom: 14px; }
+      input, textarea { width: 100%; padding: 10px 11px; color: var(--ink); border: 1px solid #d5dce7; border-radius: 8px; background: white; outline: none; }
+      input:focus, textarea:focus { border-color: #6684c7; box-shadow: 0 0 0 3px #3156a615; }
+      textarea { min-height: 88px; resize: vertical; }
+      .form-actions { display: flex; gap: 9px; margin-top: 18px; }
+      .btn { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-weight: 700; }
+      .btn-primary { flex: 1; background: var(--blue); color: white; }
+      .btn-primary:hover { background: #24478e; }
+      .btn-secondary { background: white; border-color: var(--line); color: var(--ink); }
+      .btn-danger { background: white; border-color: #f0d7d7; color: #a63d3d; }
+      .btn:disabled { opacity: .6; cursor: wait; }
+      .list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .list-heading h2 { margin-bottom: 16px; }
+      .event-list { display: grid; gap: 11px; }
+      .event { display: flex; justify-content: space-between; gap: 16px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; }
+      .event-main { min-width: 0; }
+      .event h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+      .event-meta { color: var(--muted); font-size: 13px; }
+      .event p { margin: 8px 0 0; color: #3e4c64; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .event-actions { display: flex; align-items: start; gap: 6px; flex-shrink: 0; }
+      .text-button { padding: 4px 6px; border: 0; background: none; color: var(--blue); cursor: pointer; font-size: 13px; font-weight: 700; }
+      .text-button.delete { color: #a63d3d; }
+      .empty, .loading { padding: 28px 12px; text-align: center; color: var(--muted); border: 1px dashed #d5dce7; border-radius: 10px; }
+      .notice { margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; }
+      .notice.error { background: #fff0ef; color: #9c302a; }
+      .notice.success { background: #eaf6ef; color: #236541; }
+      [hidden] { display: none !important; }
+      @media (max-width: 760px) {
+        main { margin-top: 24px; }
+        .intro { align-items: start; flex-direction: column; }
+        .layout { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 480px) {
+        main { width: calc(100% - 24px); }
+        .topbar { padding: 14px 16px; }
+        .panel { padding: 17px; }
+        .stats { gap: 9px; }
+        .stat { padding: 13px; }
+        .event { flex-direction: column; }
+        .event-actions { justify-content: end; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">✦</span>Church Events</div></header>
+    <main>
+      <section class="intro">
+        <div><h1>Event schedule</h1><p class="subhead">Plan and share what's happening in your church community.</p></div>
+        <a id="sheet-link" class="sheet-link" href="#" target="_blank" rel="noopener" hidden>Open Google Sheet ↗</a>
+      </section>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section class="stats" aria-label="Event summary">
+        <div class="stat"><strong id="total-count">—</strong><span>Scheduled events</span></div>
+        <div class="stat"><strong id="upcoming-count">—</strong><span>Upcoming events</span></div>
+      </section>
+      <div class="layout">
+        <section class="panel" aria-labelledby="form-title">
+          <h2 id="form-title">Add an event</h2>
+          <form id="event-form">
+            <div class="field"><label for="title">Event name *</label><input id="title" name="title" maxlength="120" required placeholder="e.g. Sunday service"></div>
+            <div class="field"><label for="date">Date *</label><input id="date" name="date" type="date" required></div>
+            <div class="field"><label for="time">Time</label><input id="time" name="time" type="time"></div>
+            <div class="field"><label for="location">Location</label><input id="location" name="location" maxlength="160" placeholder="e.g. Main sanctuary"></div>
+            <div class="field"><label for="description">Details</label><textarea id="description" name="description" maxlength="1000" placeholder="Add any helpful details"></textarea></div>
+            <div class="form-actions"><button id="submit-button" class="btn btn-primary" type="submit">Add event</button><button id="cancel-button" class="btn btn-secondary" type="button" hidden>Cancel</button></div>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="events-title">
+          <div class="list-heading"><h2 id="events-title">Upcoming schedule</h2></div>
+          <div id="event-list" class="event-list"><div class="loading">Loading events…</div></div>
+        </section>
+      </div>
+    </main>
+    <script>
+      const form = document.getElementById('event-form');
+      const list = document.getElementById('event-list');
+      const notice = document.getElementById('notice');
+      const submitButton = document.getElementById('submit-button');
+      const cancelButton = document.getElementById('cancel-button');
+      let events = [];
+      let editingId = null;
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = 'notice ' + type;
+        notice.hidden = false;
+        window.clearTimeout(showNotice.timer);
+        showNotice.timer = window.setTimeout(function () { notice.hidden = true; }, 5000);
+      }
+
+      function loadEvents() {
+        google.script.run
+          .withSuccessHandler(function (result) {
+            events = result.events || [];
+            const sheetLink = document.getElementById('sheet-link');
+            sheetLink.href = result.spreadsheetUrl;
+            sheetLink.hidden = !result.spreadsheetUrl;
+            renderEvents();
+          })
+          .withFailureHandler(function (error) {
+            list.textContent = 'Could not load events. ' + (error.message || 'Please reload and try again.');
+            list.className = 'event-list loading';
+          })
+          .getEvents();
+      }
+
+      function renderEvents() {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const sorted = events.slice().sort(function (a, b) {
+          return (a.date + a.time).localeCompare(b.date + b.time);
+        });
+        document.getElementById('total-count').textContent = String(events.length);
+        document.getElementById('upcoming-count').textContent = String(events.filter(function (event) {
+          return new Date(event.date + 'T00:00:00') >= today;
+        }).length);
+        list.className = 'event-list';
+        list.replaceChildren();
+
+        if (!sorted.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = 'No events yet. Add your first event using the form.';
+          list.appendChild(empty);
+          return;
+        }
+
+        sorted.forEach(function (event) {
+          const card = document.createElement('article');
+          card.className = 'event';
+          const content = document.createElement('div');
+          content.className = 'event-main';
+          const title = document.createElement('h3');
+          title.textContent = event.title;
+          content.appendChild(title);
+          const meta = document.createElement('div');
+          meta.className = 'event-meta';
+          const date = new Date(event.date + 'T00:00:00');
+          const dateText = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+          meta.textContent = [dateText, event.time, event.location].filter(Boolean).join(' · ');
+          content.appendChild(meta);
+          if (event.description) {
+            const details = document.createElement('p');
+            details.textContent = event.description;
+            content.appendChild(details);
+          }
+          const actions = document.createElement('div');
+          actions.className = 'event-actions';
+          const edit = document.createElement('button');
+          edit.type = 'button'; edit.className = 'text-button'; edit.textContent = 'Edit';
+          edit.addEventListener('click', function () { startEditing(event); });
+          const remove = document.createElement('button');
+          remove.type = 'button'; remove.className = 'text-button delete'; remove.textContent = 'Delete';
+          remove.addEventListener('click', function () { removeEvent(event); });
+          actions.append(edit, remove);
+          card.append(content, actions);
+          list.appendChild(card);
+        });
+      }
+
+      function startEditing(event) {
+        editingId = event.id;
+        form.elements.title.value = event.title;
+        form.elements.date.value = event.date;
+        form.elements.time.value = event.time;
+        form.elements.location.value = event.location;
+        form.elements.description.value = event.description;
+        document.getElementById('form-title').textContent = 'Edit event';
+        submitButton.textContent = 'Save changes';
+        cancelButton.hidden = false;
+        form.elements.title.focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function resetForm() {
+        form.reset();
+        editingId = null;
+        document.getElementById('form-title').textContent = 'Add an event';
+        submitButton.textContent = 'Add event';
+        cancelButton.hidden = true;
+      }
+
+      function removeEvent(event) {
+        if (!window.confirm('Delete “' + event.title + '”? This cannot be undone.')) return;
+        setBusy(true);
+        google.script.run
+          .withSuccessHandler(function () {
+            events = events.filter(function (item) { return item.id !== event.id; });
+            renderEvents();
+            showNotice('Event deleted.', 'success');
+            setBusy(false);
+          })
+          .withFailureHandler(function (error) {
+            showNotice(error.message || 'Could not delete the event.', 'error');
+            setBusy(false);
+          })
+          .deleteEvent(event.id);
+      }
+
+      function setBusy(busy) {
+        submitButton.disabled = busy;
+        cancelButton.disabled = busy;
+        list.querySelectorAll('button').forEach(function (button) { button.disabled = busy; });
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const data = new FormData(form);
+        const item = {
+          id: editingId || '',
+          title: data.get('title'),
+          date: data.get('date'),
+          time: data.get('time'),
+          location: data.get('location'),
+          description: data.get('description')
+        };
+        setBusy(true);
+        google.script.run
+          .withSuccessHandler(function () {
+            resetForm();
+            showNotice(editingId ? 'Event updated.' : 'Event added.', 'success');
+            loadEvents();
+            setBusy(false);
+          })
+          .withFailureHandler(function (error) {
+            showNotice(error.message || 'Could not save the event.', 'error');
+            setBusy(false);
+          })
+          .saveEvent(item);
+      });
+
+      cancelButton.addEventListener('click', resetForm);
+      loadEvents();
+    </script>
+  </body>
+</html>
