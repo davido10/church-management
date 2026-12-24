@@ -71,14 +71,20 @@ function deleteEvent(id) {
   }
 
   const sheet = getEventSheet_(getOrCreateSpreadsheet_());
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) throw new Error('That event no longer exists.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('That event no longer exists.');
 
-  const rows = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
-  const index = rows.findIndex(function (row) { return row[0] === id; });
-  if (index === -1) throw new Error('That event no longer exists.');
-  sheet.deleteRow(index + 2);
-  return { success: true };
+    const rows = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    const index = rows.findIndex(function (row) { return row[0] === id; });
+    if (index === -1) throw new Error('That event no longer exists.');
+    sheet.deleteRow(index + 2);
+    return { success: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function validateEvent_(event) {
@@ -133,15 +139,21 @@ function getOrCreateSpreadsheet_() {
 }
 
 function getEventSheet_(spreadsheet) {
-  let sheet = spreadsheet.getSheetByName(SHEET_NAME);
-  if (!sheet) sheet = spreadsheet.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-    sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#e9eef9');
-    sheet.setColumnWidths(1, HEADERS.length, 150);
-    sheet.setColumnWidth(2, 220);
-    sheet.setColumnWidth(6, 320);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    let sheet = spreadsheet.getSheetByName(SHEET_NAME);
+    if (!sheet) sheet = spreadsheet.insertSheet(SHEET_NAME);
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+      sheet.setFrozenRows(1);
+      sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#e9eef9');
+      sheet.setColumnWidths(1, HEADERS.length, 150);
+      sheet.setColumnWidth(2, 220);
+      sheet.setColumnWidth(6, 320);
+    }
+    return sheet;
+  } finally {
+    lock.releaseLock();
   }
-  return sheet;
 }

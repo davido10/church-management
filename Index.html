@@ -35,7 +35,6 @@
       .btn-primary { flex: 1; background: var(--blue); color: white; }
       .btn-primary:hover { background: #24478e; }
       .btn-secondary { background: white; border-color: var(--line); color: var(--ink); }
-      .btn-danger { background: white; border-color: #f0d7d7; color: #a63d3d; }
       .btn:disabled { opacity: .6; cursor: wait; }
       .list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
       .list-heading h2 { margin-bottom: 16px; }
@@ -94,7 +93,7 @@
           </form>
         </section>
         <section class="panel" aria-labelledby="events-title">
-          <div class="list-heading"><h2 id="events-title">Upcoming schedule</h2></div>
+          <div class="list-heading"><h2 id="events-title">All events</h2></div>
           <div id="event-list" class="event-list"><div class="loading">Loading events…</div></div>
         </section>
       </div>
@@ -234,6 +233,7 @@
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         const data = new FormData(form);
+        const wasEditing = Boolean(editingId);
         const item = {
           id: editingId || '',
           title: data.get('title'),
@@ -246,7 +246,7 @@
         google.script.run
           .withSuccessHandler(function () {
             resetForm();
-            showNotice(editingId ? 'Event updated.' : 'Event added.', 'success');
+            showNotice(wasEditing ? 'Event updated.' : 'Event added.', 'success');
             loadEvents();
             setBusy(false);
           })
